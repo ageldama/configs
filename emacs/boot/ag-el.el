@@ -93,4 +93,58 @@
 
 
 
+
+
+(require 'url)
+(require 'json)
+(require 'cl-lib)
+
+
+
+(defun wttr-get-json ()
+  (let* ((base-url "https://wttr.in/")
+         (qs (url-build-query-string '(("format" "j1"))))
+         (url* (concat base-url "?" qs))
+         ;; (url-request-extra-headers '(("User-Agent" . "curl/8.0.0")
+         ;;                              ("Accept" . "application/json")
+         ;;                              ))
+         (buf (url-retrieve-synchronously url* t t))
+         (json-object-type 'alist)
+         (json-key-type 'symbol))
+    (when buf
+      (with-current-buffer buf
+        (let ((status url-http-response-status)
+              (data nil))
+          (cl-assert (eq 200 status) t)
+          (goto-char (point-min))
+          (when (re-search-forward "\r?\n\r?\n" nil t)
+            (setq data (json-read)))
+          (kill-buffer buf)
+          (list :status status :data data))))))
+
+
+(defun wttr-get-simple ()
+  (let* ((data (plist-get (wttr-get-json) :data))
+         (today (aref (alist-get 'weather data) 0))
+         (min-c (alist-get 'mintempC today))
+         (max-c (alist-get 'maxtempC today))
+         (sun-hour (alist-get 'sunHour today)))
+    (list :min-temp-c min-c
+          :max-temp-c max-c
+          :sun-hours sun-hour)))
+
+
+(defun wttr-insert-text-simple ()
+  (interactive)
+  (let ((data (wttr-get-simple)))
+    (insert (format "최저 %s°C / 최고 %s°C / 일조시간 %s"
+                    (plist-get data :min-temp-c)
+                    (plist-get data :max-temp-c)
+                    (plist-get data :sun-hours)))))
+
+
+
+
+
+
 (provide 'ag-el)
