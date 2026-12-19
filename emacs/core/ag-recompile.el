@@ -15,11 +15,20 @@
   "recompile/eshell 실행시 y/n 묻지 않기?")
 
 
+(cl-defmacro y-or-n-p/ret=y (prompt)
+  `(let ((y-or-n-p-map (copy-keymap y-or-n-p-map)))
+     (define-key y-or-n-p-map (kbd "RET") 'act)
+     (define-key y-or-n-p-map (kbd "<return>") 'act)
+     ;;
+     (y-or-n-p ,prompt)))
+
+
+
 (defvar recompile-functions
   '((eshell-mode . (lambda ()
                      (interactive)
                      (when (or recompile-eshell-skip-prompt
-                               (y-or-n-p "Recompile Eshell?"))
+                               (y-or-n-p/ret=y "Recompile Eshell?"))
                        (eshell-previous-matching-input-from-input 1)
                        (eshell-send-input)))))
   "recompile시 사용할 함수 / major-mode별")
